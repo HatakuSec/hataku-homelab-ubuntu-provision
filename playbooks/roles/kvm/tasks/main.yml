@@ -1,0 +1,40 @@
+- name: Install KVM/libvirt stack
+  apt:
+    name:
+      - qemu-kvm
+      - libvirt-daemon-system
+      - libvirt-clients
+      - virtinst
+      - bridge-utils
+      - cpu-checker
+    state: present
+
+- name: Enable and start libvirtd
+  systemd:
+    name: libvirtd
+    enabled: yes
+    state: started
+
+- name: Add user to virtualization groups
+  user:
+    name: "{{ ansible_user | default('hataku') }}"
+    groups: ['libvirt','libvirt-qemu','kvm']
+    append: yes
+
+- name: Enable and start libvirtd
+  systemd:
+    name: libvirtd
+    enabled: yes
+    state: started
+  
+- name: Disable libvirt default network autostart
+  command: virsh net-autostart default --disable
+  register: net_autostart
+  changed_when: "'unmarked as autostarted' in net_autostart.stdout"
+  failed_when: false
+
+- name: Destroy libvirt default network if active
+  command: virsh net-destroy default
+  register: net_destroy
+  changed_when: "'destroyed' in net_destroy.stdout"
+  failed_when: false

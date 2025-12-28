@@ -1,0 +1,25 @@
+hostname: <HOSTNAME>
+timezone: <TIMEZONE>
+
+# SSH
+ssh_allow_users: ["<SSH_USER>"]
+
+# UFW
+enable_ufw: false
+ufw_allow_ports: [22, 80, 443]
+
+# Networking
+enable_bridge: true
+bridge_dhcp: false
+static_address: <HOST_IP>/24
+static_gateway: <GATEWAY_IP>
+static_nameservers: [<DNS_SERVER_1>, <DNS_SERVER_2>]
+lan_nic: <INTERFACE_NAME>
+bridge_name: <BRIDGE_NAME>
+
+# KVM
+install_kvm: true
+
+install_k3s: true
+k3s_channel: stable
+k3s_server_args: ""          # e.g.: "--disable traefik" 

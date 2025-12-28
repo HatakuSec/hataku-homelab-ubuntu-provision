@@ -1,0 +1,25 @@
+# Ignore real inventory and group/host vars
+inventory/hosts.yml
+inventory/group_vars/all.yml
+inventory/host_vars/
+inventory/group_vars/*
+
+# Ignore secrets, keys, vaults
+*.pem
+*.key
+*.crt
+id_rsa*
+*.vault
+
+# Ignore local environment and retry/log files
+.env
+*.retry
+*.log
+
+# Ignore SOPS/Ansible Vault files
+*.sops.yaml
+*.agekey
+
+# Do not ignore example files
+!inventory/hosts.example.yml
+!inventory/group_vars/all.example.yml

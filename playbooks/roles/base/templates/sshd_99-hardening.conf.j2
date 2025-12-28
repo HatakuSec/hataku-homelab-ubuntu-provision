@@ -1,0 +1,6 @@
+PubkeyAuthentication yes
+PasswordAuthentication no
+PermitRootLogin no
+ChallengeResponseAuthentication no
+UsePAM yes
+AllowUsers {{ ssh_allow_users | join(' ') }}

@@ -1,0 +1,8 @@
+- hosts: all
+  become: yes
+  roles:
+    - base
+    - { role: network, when: enable_bridge }
+    - { role: kvm,     when: install_kvm }
+    - { role: k3s,     when: install_k3s }
+    - { role: kata,    when: install_kata | default(true) }

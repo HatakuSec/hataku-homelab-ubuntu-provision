@@ -1,0 +1,20 @@
+network:
+  version: 2
+  renderer: networkd
+  ethernets:
+    {{ lan_nic }}: { dhcp4: no }
+  bridges:
+    {{ bridge_name }}:
+      interfaces: [{{ lan_nic }}]
+{% if bridge_dhcp %}
+      dhcp4: yes
+      dhcp-identifier: mac
+{% else %}
+      addresses: [{{ static_address }}]
+      routes:
+        - to: default
+          via: {{ static_gateway }}
+      nameservers:
+        addresses: {{ static_nameservers }}
+{% endif %}
+      parameters: { stp: false }

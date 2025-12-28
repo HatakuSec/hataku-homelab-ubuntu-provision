@@ -1,0 +1,54 @@
+- name: Install k3s if not present
+  shell: |
+    curl -sfL https://get.k3s.io | INSTALL_K3S_CHANNEL={{ k3s_channel }} sh -s - server {{ k3s_server_args }}
+  args:
+    creates: /etc/systemd/system/k3s.service
+
+- name: Ensure k3s is enabled and running
+  systemd:
+    name: k3s
+    enabled: yes
+    state: started
+
+- name: Wait for kubectl to respond
+  shell: "kubectl get nodes"
+  register: kubecheck
+  retries: 20
+  delay: 6
+  until: kubecheck.rc == 0
+  changed_when: false
+
+- name: Ensure k3s config dir exists
+  file:
+    path: /etc/rancher/k3s
+    state: directory
+    mode: '0755'
+
+- name: Install k3s if not present
+  shell: |
+    curl -sfL https://get.k3s.io | INSTALL_K3S_CHANNEL={{ k3s_channel }} sh -s - server {{ k3s_server_args }}
+  args:
+    creates: /etc/systemd/system/k3s.service
+
+- name: Deploy k3s config.yaml
+  template:
+    src: config.yaml.j2
+    dest: /etc/rancher/k3s/config.yaml
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Restart k3s
+
+- name: Ensure k3s is enabled and running
+  systemd:
+    name: k3s
+    enabled: yes
+    state: started
+
+- name: Wait for kubectl to respond
+  shell: "kubectl get nodes"
+  register: kubecheck
+  retries: 20
+  delay: 6
+  until: kubecheck.rc == 0
+  changed_when: false

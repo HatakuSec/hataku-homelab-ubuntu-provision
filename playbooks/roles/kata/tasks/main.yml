@@ -1,0 +1,30 @@
+- name: Ensure k3s containerd template dir exists
+  file:
+    path: /var/lib/rancher/k3s/agent/etc/containerd
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Drop containerd config template with Kata runtime
+  copy:
+    dest: /var/lib/rancher/k3s/agent/etc/containerd/config.toml.tmpl
+    owner: root
+    group: root
+    mode: '0644'
+    content: |
+      [plugins."io.containerd.grpc.v1.cri".containerd]
+        # keep runc as default
+        default_runtime_name = "runc"
+      [plugins."io.containerd.grpc.v1.cri".containerd.runtimes.runc]
+        runtime_type = "io.containerd.runc.v2"
+
+      [plugins."io.containerd.grpc.v1.cri".containerd.runtimes.kata]
+        runtime_type = "io.containerd.kata.v2"
+        [plugins."io.containerd.grpc.v1.cri".containerd.runtimes.kata.options]
+          ConfigPath = "/etc/kata-containers/configuration.toml"
+
+- name: Restart k3s to pick up containerd template
+  systemd:
+    name: k3s
+    state: restarted

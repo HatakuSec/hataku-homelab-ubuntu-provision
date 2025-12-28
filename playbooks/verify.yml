@@ -1,0 +1,44 @@
+- hosts: all
+  gather_facts: no
+  tasks:
+    - name: sshd hardening
+      command: /usr/sbin/sshd -T
+      register: sshdT
+      changed_when: false
+    - assert:
+        that:
+          - "'passwordauthentication no' in sshdT.stdout"
+          - "'permitrootlogin no' in sshdT.stdout"
+          - "'pubkeyauthentication yes' in sshdT.stdout"
+
+    - name: timezone
+      command: timedatectl
+      register: tdc
+      changed_when: false
+    - assert:
+        that: "'Time zone: Europe/London' in tdc.stdout"
+
+    - name: swap off
+      shell: "free -h | awk '/Swap:/ {print $2}'"
+      register: swap
+      changed_when: false
+    - assert:
+        that: "swap.stdout.strip() in ['0B','0']"
+
+    - name: bridge present
+      command: ip -br a
+      register: ipbr
+      changed_when: false
+    - assert:
+        that:
+          - "'br0' in ipbr.stdout"
+          - "'192.168.0.' in ipbr.stdout"
+
+    - name: k3s node ready (best effort)
+      command: kubectl get nodes --no-headers
+      register: nodes
+      changed_when: false
+      failed_when: false
+    - assert:
+        that: "' Ready ' in nodes.stdout"
+      when: nodes.rc == 0

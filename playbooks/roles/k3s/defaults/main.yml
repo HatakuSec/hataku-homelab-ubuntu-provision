@@ -1,0 +1,5 @@
+k3s_channel: stable
+k3s_server_args: ""
+k3s_write_kubeconfig_mode: "644"
+k3s_disable_components:
+  - servicelb

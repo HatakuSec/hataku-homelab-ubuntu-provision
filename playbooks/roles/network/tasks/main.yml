@@ -1,0 +1,24 @@
+- name: Disable cloud-init networking
+  copy:
+    dest: /etc/cloud/cloud.cfg.d/99-disable-network-config.cfg
+    content: "network: {config: disabled}\n"
+    mode: '0644'
+
+- name: Backup default cloud-init netplan if present
+  command: cp /etc/netplan/50-cloud-init.yaml /etc/netplan/50-cloud-init.yaml.bak
+  args: { creates: /etc/netplan/50-cloud-init.yaml.bak }
+  failed_when: false
+  changed_when: false
+
+- name: Render netplan bridge file
+  template:
+    src: netplan_br0.yaml.j2
+    dest: "/etc/netplan/01-{{ bridge_name }}.yaml"
+    mode: '0644'
+
+- name: Validate netplan
+  command: netplan generate
+  changed_when: false
+
+- name: Apply netplan
+  command: netplan apply

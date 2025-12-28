@@ -1,0 +1,101 @@
+- name: Apt update/upgrade
+  apt:
+    update_cache: yes
+    upgrade: safe
+
+- name: Install baseline packages
+  apt:
+    name:
+      - tmux
+      - htop
+      - curl
+      - git
+      - jq
+      - ca-certificates
+      - gnupg
+      - lsb-release
+      - net-tools
+      - ethtool
+      - iptables
+      - unattended-upgrades
+      - smartmontools
+    state: present
+
+- name: Set timezone
+  timezone:
+    name: "{{ timezone }}"
+
+- name: Disable swap now
+  command: swapoff -a
+  changed_when: false
+
+- name: Disable swap in fstab
+  replace:
+    path: /etc/fstab
+    regexp: '(^[^#].*\s+swap\s+)'
+    replace: '# \1'
+  notify: Reload systemd
+
+- name: SSH hardening drop-in
+  template:
+    src: sshd_99-hardening.conf.j2
+    dest: /etc/ssh/sshd_config.d/99-hardening.conf
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Reload ssh
+
+
+- name: Ensure root is locked (belt & braces)
+  user:
+    name: root
+    password_lock: yes
+
+- name: Ensure UFW installed (only if enabled)
+  apt:
+    name: ufw
+    state: present
+  when: enable_ufw
+
+- name: UFW baseline (deny incoming, allow outgoing)
+  ufw:
+    state: enabled
+    policy: "{{ 'deny' if item == 'incoming' else 'allow' }}"
+    direction: "{{ item }}"
+  loop: [incoming, outgoing]
+  when: enable_ufw
+
+- name: UFW allow common TCP ports
+  ufw:
+    rule: allow
+    port: "{{ item }}"
+    proto: tcp
+  loop: "{{ ufw_allow_ports }}"
+  when: enable_ufw
+
+- name: Enable weekly TRIM
+  systemd:
+    name: fstrim.timer
+    enabled: yes
+    state: started
+
+- name: Ensure journald drop-in dir exists
+  file:
+    path: /etc/systemd/journald.conf.d
+    state: directory
+    mode: '0755'
+
+- name: journald persistent + cap size
+  template:
+    src: journald_size.conf.j2
+    dest: /etc/systemd/journald.conf.d/size.conf
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Restart journald
+
+
+- name: Set hostname
+  hostname:
+    name: "{{ hostname }}"
+
